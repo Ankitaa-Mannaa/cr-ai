@@ -1,48 +1,24 @@
-legal-saas-ai/
+rag/
 │── app/
-│   ├── main.py                 # FastAPI entrypoint
-│   ├── config.py               # Load env vars, DB, Pinecone, Gemini setup
-│   ├── dependencies.py         # JWT auth, role checks
+│   ├── main.py                 
+│   ├── config.py               
+│   ├── dependencies.py         
 │
-│   ├── routers/                # FastAPI endpoints
-│   │   ├── upload_routes.py    # /upload (PII screening + anonymization + index)
-│   │   ├── query_routes.py     # /ask (RAG with PII protection)
-│   │   ├── reveal_routes.py    # /reveal (authorized de-anonymization)
+│   ├── routers/                
+│   │   ├── upload_routes.py   
+│   │   ├── query_routes.py   
 │
-│   ├── services/               # Core business logic
-│   │   ├── pii_service.py      # PII detection (Presidio/SpaCy/custom)
-│   │   ├── coref_service.py    # Neural coreference resolution
-│   │   ├── anonymizer.py       # Consistent pseudonymization / de-anonymization
-│   │   ├── retriever.py        # Embedding + Pinecone semantic search
-│   │   ├── generator.py        # Gemini LLM wrapper
-│   │   ├── workflow.py         # LangGraph pipeline for RAG+PII flow
+│   ├── services/               
+│   │   ├── retriever.py        
+│   │   ├── generator.py       
 │
-│   ├── models/                 # Data models / schemas
-│   │   ├── user_kb.py          # User knowledge base metadata
-│   │   ├── pseudonym_map.py    # Pseudonym ↔ real entity mappings
-│   │   ├── audit_log.py        # Logs of PII detection & usage
+│   ├── models/                 
+│   │   ├── doc.py          
 │
 │   ├── db/
-│   │   ├── database.py         # Postgres session, migrations
-│   │   ├── repositories/       # Data access layer
-│   │       ├── pseudonym_repo.py
-│   │       ├── kb_repo.py
-│   │       ├── audit_repo.py
+│   │   ├── database.py         
 │
-│   ├── utils/
-│   │   ├── file_utils.py       # OCR/ASR for docs/images/audio/video
-│   │   ├── security.py         # Encryption, role checks
-│   │   ├── embeddings.py       # SentenceTransformers wrapper
-│
-│   ├── workflows/              # LangGraph graphs
-│   │   ├── rag_with_pii.py     # Graph: PII screen → anonymize → retrieve → LLM → (optional) de-anonymize
-│
-│── knowledge_bases/            # Per-user isolated KBs
-│   ├── user_123/               # User 123’s KB (metadata, Pinecone namespace)
-│   ├── user_456/
-│   └── ...
-│
-│── migrations/                 # Alembic migrations for DB
-│── tests/                      # Unit and integration tests
-│── .env                        # API keys, DB connection
+│── migrations/               
+│── tests/                      
+│── .env                      
 │── requirements.txt

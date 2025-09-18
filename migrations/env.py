@@ -3,16 +3,14 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 import sys, os
 
-# Make sure Alembic can find your app package
+# Ensure app package is discoverable
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 # Import Base
-from app.db.base import Base
+from app.db.database import Base
+from app import models  # this ensures Document model is imported
 
-# Import models so that Alembic can see them
-from app.models import pseudonym_map, user_kb, audit_log
-
-# Alembic Config
+# Alembic config object
 config = context.config
 
 # Logging
@@ -32,7 +30,6 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
     )
-
     with context.begin_transaction():
         context.run_migrations()
 

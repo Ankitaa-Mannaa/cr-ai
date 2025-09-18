@@ -1,25 +1,34 @@
-from fastapi import APIRouter, UploadFile, Depends
-from app.services import pii_service, coref_service, anonymizer, retriever
-from app.dependencies import get_current_user
-from app.db.database import get_db
+from fastapi import APIRouter, UploadFile, Form, Depends, HTTPException
 from sqlalchemy.orm import Session
+from app.db.database import get_db
+from app.models.doc import Document
+from app.services.retriever import upsert_document
 
-router = APIRouter()
+router = APIRouter(prefix="/upload", tags=["upload"])
 
 @router.post("/")
-# async def upload_file(file: UploadFile, user_id: int = Depends(get_current_user)):
-async def upload_file(file: UploadFile, user_id: int = 1, db: Session = Depends(get_db)):  # for testing will remove later
-    text = await file.read()
-    text = text.decode("utf-8")
+async def upload_file(
+    file: UploadFile,
+    user_id: int = Form(1),
+    db: Session = Depends(get_db),
+):
+    if file.content_type not in ("text/plain", "application/pdf"):
+        # support .txt for now, pdf later
+        raise HTTPException(status_code=400, detail="Only text/plain or pdf supported")
 
-    # PII detect + coref
-    pii_entities = pii_service.detect_pii(text)
-    resolved = coref_service.resolve_coref(text, pii_entities)
+    print("Reading file...")
+    raw = await file.read()
+    print("Read done")
 
-    # Anonymize
-    anonymized_text = anonymizer.anonymize_text(user_id, resolved, db)
+    text = raw.decode("utf-8", errors="ignore")
+    print("Decoded done")
 
-    # Add to Pinecone (namespace=user_id)
-    retriever.add_to_index(user_id, file.filename, anonymized_text)
+    doc = Document(user_id=user_id, filename=file.filename,
+                mime_type=file.content_type, content=text)
+    db.add(doc); db.commit(); db.refresh(doc)
+    print("Saved to DB")
 
-    return {"status": "indexed", "filename": file.filename}
+    upsert_document(user_id, str(doc.id), text)
+    print("Upsert done")
+
+    return {"status": "indexed", "doc_id": doc.id, "filename": file.filename}
