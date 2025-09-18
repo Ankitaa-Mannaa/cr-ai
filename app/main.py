@@ -1,9 +1,15 @@
 from fastapi import FastAPI
-from app.routers import upload_routes, query_routes, reveal_routes
+from app.db.database import Base, engine
+from app.routers import upload_routes, query_routes
 
-app = FastAPI(title="Legal SaaS AI")
+app = FastAPI(title="RAG Backend")
 
-# Register routers
-app.include_router(upload_routes.router, prefix="/upload", tags=["Upload"])
-app.include_router(query_routes.router, prefix="/ask", tags=["Query"])
-app.include_router(reveal_routes.router, prefix="/reveal", tags=["Reveal"])
+Base.metadata.create_all(bind=engine)
+
+# Routers
+app.include_router(upload_routes.router)
+app.include_router(query_routes.router)
+
+@app.get("/")
+def root():
+    return {"ok": True}

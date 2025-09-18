@@ -1,17 +1,20 @@
 from fastapi import APIRouter, Depends
-from app.services import anonymizer, retriever, generator
-from app.dependencies import get_current_user
-from app.db.database import get_db
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
+from app.db.database import get_db
+from app.services.retriever import semantic_search
+from app.services.generator import generate_answer
 
-router = APIRouter()
+router = APIRouter(prefix="/query", tags=["query"])
+
+class QueryIn(BaseModel):
+    user_id: int
+    query: str
+    top_k: int = 6
 
 @router.post("/")
-#def query_docs(query: str, user_id: int = Depends(get_current_user)):
-def query_docs(query: str, user_id: int = 1, db: Session = Depends(get_db)): # for testing will remove later
-    anonymized_q = anonymizer.anonymize_text(user_id, query, db)
-    docs = retriever.query_index(user_id, anonymized_q)
-    context = " ".join(docs)
-    prompt = f"Context:\n{context}\n\nQuestion: {anonymized_q}"
-    answer = generator.generate_response(prompt)
-    return {"answer": answer, "context_used": docs}
+def query_docs(payload: QueryIn, db: Session = Depends(get_db)):
+    matches = semantic_search(payload.user_id, payload.query, top_k=payload.top_k)
+    context = "\n\n---\n\n".join(m["metadata"]["text"] for m in matches)
+    answer = generate_answer(context, payload.query)
+    return {"answer": answer, "chunks_used": len(matches)}
