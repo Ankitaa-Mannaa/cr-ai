@@ -8,3 +8,7 @@ pinecone
 sentence-transformers
 alembic
 python-multipart
+cross-encoder
+pypdf
+langchain
+langchain-community
