@@ -7,5 +7,4 @@ class Document(Base):
     user_id = Column(Integer, nullable=False, index=True)
     filename = Column(String, nullable=False)
     mime_type = Column(String, nullable=True)
-    content = Column(Text, nullable=False)
     created_at = Column(DateTime, server_default=func.now())

@@ -2,16 +2,25 @@ from logging.config import fileConfig
 from sqlalchemy import engine_from_config, pool
 from alembic import context
 import sys, os
+from dotenv import load_dotenv
 
 # Ensure app package is discoverable
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-# Import Base
+# Load environment variables
+load_dotenv()
+database_url = os.getenv("DATABASE_URL")
+
+# Import Base (your models must be imported for autogenerate to see them)
 from app.db.database import Base
-from app import models  # this ensures Document model is imported
+from app import models  # ensures Document model etc. are registered
 
 # Alembic config object
 config = context.config
+
+# Override sqlalchemy.url with DATABASE_URL from .env
+if database_url:
+    config.set_main_option("sqlalchemy.url", database_url)
 
 # Logging
 if config.config_file_name is not None:
