@@ -1,0 +1,24 @@
+rag/
+│── app/
+│   ├── main.py                 
+│   ├── config.py               
+│   ├── dependencies.py         
+│
+│   ├── routers/                
+│   │   ├── upload_routes.py   
+│   │   ├── query_routes.py   
+│
+│   ├── services/               
+│   │   ├── retriever.py        
+│   │   ├── generator.py       
+│
+│   ├── models/                 
+│   │   ├── doc.py          
+│
+│   ├── db/
+│   │   ├── database.py         
+│
+│── migrations/               
+│── tests/                      
+│── .env                      
+│── requirements.txt
