@@ -8,9 +8,9 @@ from app.services.generator import generate_answer
 router = APIRouter(prefix="/query", tags=["query"])
 
 class QueryIn(BaseModel):
-    user_id: int = 1
+    user_id: int
     query: str
-    top_k: int = 6
+    top_k: int = 12
 
 
 @router.post("/")

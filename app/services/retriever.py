@@ -80,7 +80,7 @@ def _process_batch(batch: List[str], ns: str, doc_id: str, offset: int, retry: i
 def semantic_search(
     user_id: int,
     query: str,
-    top_k: int = 6,
+    top_k: int = 12,
     rerank_k: int = 6,
     max_context_chars: int = 4000
 ) -> List[Dict]:

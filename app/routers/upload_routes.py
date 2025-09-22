@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 @router.post("/")
 async def upload_file(
     file: UploadFile,
-    user_id: int = Form(1),
+    user_id: int = Form(...),
     db: Session = Depends(get_db),
 ):
     if file.content_type not in ("text/plain", "application/pdf"):
