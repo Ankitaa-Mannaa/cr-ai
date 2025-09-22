@@ -1,7 +1,6 @@
 import os
 from dotenv import load_dotenv
 from pinecone import Pinecone
-import google.generativeai as genai
 
 load_dotenv()
 
@@ -13,5 +12,5 @@ if not PINECONE_INDEX:
 
 index = pc.Index(PINECONE_INDEX)
 
-# Gemini AI setup
-genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
+# AI setup
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
