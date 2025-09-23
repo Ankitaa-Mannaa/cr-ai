@@ -11,14 +11,23 @@ router = APIRouter(prefix="/query", tags=["query"])
 class QueryIn(BaseModel):
     user_id: int
     query: str
-    top_k: int = 12
+    top_k: int = 20
+    doc_id: str | None = None
+    mode: str = "qna"  # "qna" or "summarize"
 
 
 @router.post("/")
 def query_docs(payload: QueryIn, db: Session = Depends(get_db)):
     try:
-        # Run semantic search
-        matches = semantic_search(payload.user_id, payload.query, top_k=payload.top_k)
+        # Normalize doc_id: treat empty strings as None
+        doc_id = (payload.doc_id or "").strip() or None
+
+        matches = semantic_search(
+            payload.user_id,
+            payload.query,
+            top_k=payload.top_k,
+            doc_id=doc_id,
+        )
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"Search failed: {str(e)}")
     if not matches:
@@ -27,17 +36,26 @@ def query_docs(payload: QueryIn, db: Session = Depends(get_db)):
         top_matches = matches[:5]
 
         for m in matches:
-            
-            print("Retrieved chunk preview:", m["metadata"].get("contextualized", "")[:200])
+            src_doc = m["metadata"].get("doc_id")
+            print(
+                "Retrieved chunk preview:",
+                f"doc_id={src_doc}",
+                m["metadata"].get("contextualized", "")[:200],
+            )
         chunks = [m["metadata"]["contextualized"] for m in top_matches]
 
-        if len("".join(chunks)) < 1500:
-            digest = "\n".join(chunks)   
+        # Build digest once
+        if len("".join(chunks)) < 2000:
+            digest = "\n".join(chunks)
         else:
-            digest = summarize_chunks(chunks)  
+            digest = "\n".join(chunks)[:4000]
 
-        # answer based on digest
-        answer = generate_answer(digest, payload.query)
+        # Route by explicit mode 
+        mode = (payload.mode or "qna").lower().strip()
+        if mode == "summarize":
+            answer = summarize_chunks(chunks)
+        else:
+            answer = generate_answer(digest, payload.query)
     except Exception as e:
         raise HTTPException(status_code=502, detail=f"Answer generation failed: {str(e)}")
     return {"answer": answer, "chunks_used": len(matches)}

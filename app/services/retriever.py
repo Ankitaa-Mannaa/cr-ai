@@ -1,5 +1,5 @@
 # app/services/retriever.py
-from typing import List, Dict, Tuple
+from typing import List, Dict, Tuple, Optional
 from sentence_transformers import SentenceTransformer, CrossEncoder
 from app.config import index
 from rank_bm25 import BM25Okapi
@@ -121,28 +121,45 @@ def contextual_search(
     user_id: int,
     query: str,
     top_k: int = 8,
-    rerank_k: int = 5
+    rerank_k: int = 5,
+    doc_id: Optional[str] = None,
 ) -> List[Dict]:
     ns = f"user_{user_id}"
     try:
         logger.info(f"Searching namespace={ns} for query='{query}' (top_k={top_k})")
         vec = _embedder.encode([query])[0].tolist()
 
-        # 1. Semantic search (Pinecone)
-        res = index.query(vector=vec, namespace=ns, top_k=top_k * 5, include_metadata=True)
+        # Normalize doc_id: treat empty/blank as None
+        doc_id_norm = doc_id.strip() if isinstance(doc_id, str) else None if doc_id is None else str(doc_id).strip()
+        if not doc_id_norm:
+            doc_id_norm = None
+
+        # Semantic search (Pinecone)
+        pinecone_filter = {"doc_id": {"$eq": doc_id_norm}} if doc_id_norm is not None else None
+        res = index.query(
+            vector=vec,
+            namespace=ns,
+            top_k=max(50, top_k * 10),
+            include_metadata=True,
+            filter=pinecone_filter,
+        )
         matches = res.get("matches", [])
+        logger.info(f"Pinecone returned {len(matches)} matches (ns={ns}, filtered_by_doc={doc_id_norm is not None})")
         results: Dict[str, Tuple[float, Dict]] = {}
         for m in matches:
             results[m["id"]] = (m["score"], m)
 
-        # 2. BM25 lexical search
+        # BM25 lexical search
         if ns in _bm25_store:
             tokenized_query = query.split()
             scores = _bm25_store[ns].get_scores(tokenized_query)
             chunks = _chunk_store[ns]
-            ranked = np.argsort(scores[::-1][:top_k * 5])
-            for idx in ranked:
+            # select top scores in descending order
+            ranked_indices = np.argsort(scores)[::-1][: top_k * 5]
+            for idx in ranked_indices:
                 ch = chunks[idx]
+                if doc_id_norm is not None and ch.get("metadata", {}).get("doc_id") != doc_id_norm:
+                    continue
                 score = float(scores[idx])
                 if ch["id"] in results:
                     prev_score, prev_meta = results[ch["id"]]
@@ -150,18 +167,18 @@ def contextual_search(
                 else:
                     results[ch["id"]] = (score, ch)
 
-        # 3. Candidate set
+        # Candidate set
         candidates = [m for _, m in results.values()]
         if not candidates:
             logger.warning("No matches found in hybrid search")
             return []
 
-        # 4. Rerank with cross-encoder
+        # with cross-encoder
         pairs = [(query, c["metadata"]["contextualized"]) for c in candidates]
         scores = _reranker.predict(pairs)
         reranked = sorted(zip(candidates, scores), key=lambda x: x[1], reverse=True)
 
-        # 5. Select top rerank_k
+        # top rerank_k
         final = [c for c, _ in reranked[:rerank_k]]
         logger.info(f"Final selected chunks: {len(final)} / {len(candidates)}")
         return final
