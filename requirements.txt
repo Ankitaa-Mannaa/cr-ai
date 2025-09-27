@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+sqlalchemy
+psycopg2-binary
+google-generativeai
+pinecone
+sentence-transformers
+alembic
+python-multipart
+pypdf
+langchain
+langchain-community
+rank-bm25
+openai
